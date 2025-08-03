@@ -1,5 +1,5 @@
-import type {PoolClient} from 'pg';
-import {pool, query} from '../_database/index';
+import type { PoolClient } from 'pg';
+import { pool, query } from '../_database/index';
 import fs from 'fs';
 import path from 'path';
 import type { USER } from '../models/user';

@@ -4,8 +4,8 @@ import { uploadProfile } from '../middlewares/uploadWebp';
 
 const router = Router();
 
-router.get('/profile/search/:id', getUserById);
-router.get('/profile/search', getUserByNickname);
+router.get('/profile/:id', getUserById);
+router.get('/profile', getUserByNickname);
 
 router.put('/profile/:id/update', putUserNameDescription);
 router.put('/profile/:id/private', putUserPrivate);

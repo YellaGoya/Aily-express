@@ -1,0 +1,37 @@
+GET http://168.107.53.109:3000/user/profile/search/da41c87b-12eb-4a75-b5ab-e49bd2b63d2a
+
+### Upload diary images with JSON + files
+POST http://168.107.53.109:3000/diary/da41c87b-12eb-4a75-b5ab-e49bd2b63d2a/write
+Content-Type: multipart/form-data; boundary=MY_BOUNDARY
+
+--MY_BOUNDARY
+Content-Disposition: form-data; name="imageAction"
+Content-Type: application/json
+
+{"test1":0,"test2":1}
+--MY_BOUNDARY
+Content-Disposition: form-data; name="image"; filename="test1.webp"
+Content-Type: image/webp
+
+< C:\test1.webp
+--MY_BOUNDARY
+Content-Disposition: form-data; name="image"; filename="test2.webp"
+Content-Type: image/webp
+
+< C:\test2.webp
+--MY_BOUNDARY--
+
+### Upload profile image (자동 boundary + 바이너리)
+POST http://168.107.53.109:3000/user/profile/da41c87b-12eb-4a75-b5ab-e49bd2b63d2a/image
+Content-Type: multipart/form-data
+
+image=@C:/test1.webp;type=image/webp
+
+### diary write (multipart 자동)
+POST http://168.107.53.109:3000/diary/da41c87b-12eb-4a75-b5ab-e49bd2b63d2a/write
+Content-Type: multipart/form-data
+
+imageAction={"test1":0,"test2":1};type=application/json
+image=@C:\test1.webp;type=image/webp
+image=@C:\test2.webp;type=image/webp
+

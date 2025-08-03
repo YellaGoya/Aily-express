@@ -1,4 +1,5 @@
 import { pool, query } from '../_database';
+import type { FRIEND_COUNT } from '../models/relation';
 import type { USER } from '../models/user';
 
 export const insertRequest = async (userId: string, nickname:string) : Promise<void> => {
@@ -96,6 +97,38 @@ export const deleteRequest = async (userId: string, nickname: string): Promise<v
   }
 };
 
+export const selectRequestList = async (userId: string, limit: number, page: number): Promise<USER[]> => {
+  const offset = (page - 1) * limit;
+
+  console.log(userId, limit, page);
+  const {
+    rows
+  } = await query(
+    `
+      SELECT
+        u.user_id,
+        u.nickname,
+        u.is_image_exist,
+        r.created
+      FROM
+        request r
+        JOIN users u
+          ON u.user_id = r.user_id
+      WHERE
+        r.target_id = $1
+      ORDER BY
+        r.created DESC
+      LIMIT
+        $2
+      OFFSET
+        $3;
+    `,
+    [userId, limit, offset]
+  );
+
+  return rows;
+};
+
 export const insertFriend = async (userId: string, nickname: string): Promise<void> => {
   const client = await pool.connect();
 
@@ -191,6 +224,41 @@ export const deleteFriend = async (userId: string, nickname: string): Promise<vo
   }
 };
 
+export const selectFriendList = async (userId: string, limit: number, page: number): Promise<USER[]> => {
+  const offset = (page - 1) * limit;
+
+  const {
+    rows
+  } = await query(
+    `
+      SELECT
+        u.user_id,
+        u.nickname,
+        u.is_image_exist,
+        r.created
+      FROM
+        relation r
+        JOIN users u
+          ON u.user_id = CASE
+            WHEN r.user_a = $1 THEN r.user_b
+            ELSE r.user_a
+          END
+      WHERE
+        (r.user_a = $1 OR r.user_b = $1)
+        AND r.is_friend = true
+      ORDER BY
+        r.created DESC
+      LIMIT
+        $2
+      OFFSET
+        $3;
+    `,
+    [userId, limit, offset]
+  );
+
+  return rows;
+};
+
 export const updateBlock = async (userId: string, nickname: string): Promise<void> => {
   const client = await pool.connect();
 
@@ -281,41 +349,6 @@ export const deleteBlock = async (userId: string, nickname: string): Promise<voi
   }
 };
 
-export const selectFriendList = async (userId: string, limit: number, page: number): Promise<USER[]> => {
-  const offset = (page - 1) * limit;
-
-  const {
-    rows
-  } = await query(
-    `
-      SELECT
-        u.user_id,
-        u.nickname,
-        u.is_image_exist,
-        r.created
-      FROM
-        relation r
-        JOIN users u
-          ON u.user_id = CASE
-            WHEN r.user_a = $1 THEN r.user_b
-            ELSE r.user_a
-          END
-      WHERE
-        (r.user_a = $1 OR r.user_b = $1)
-        AND r.is_friend = true
-      ORDER BY
-        r.created DESC
-      LIMIT
-        $2
-      OFFSET
-        $3;
-    `,
-    [userId, limit, offset]
-  );
-
-  return rows;
-};
-
 export const selectBlockList = async (userId: string, limit: number, page: number): Promise<USER[]> => {
   const offset = (page - 1) * limit;
 
@@ -346,4 +379,62 @@ export const selectBlockList = async (userId: string, limit: number, page: numbe
   );
 
   return rows;
+};
+
+export const selectFriendCount = async (userId: string): Promise<FRIEND_COUNT> => {
+  const client = await pool.connect();
+
+  const result = {
+  } as FRIEND_COUNT;
+
+  try {
+    await client.query('BEGIN');
+
+    const resCount = await client.query(
+      `
+        SELECT COUNT(*) AS count
+        FROM relation r
+        WHERE
+          (r.user_a = $1 OR r.user_b = $1)
+          AND r.is_friend = true;
+      `,
+      [userId]
+    );
+
+    result.count = resCount.rows[0].count;
+
+    if(!result.count) return result;
+
+    const resRandomImageId = await client.query(
+      `
+        SELECT friend_id
+        FROM (
+          SELECT
+            CASE WHEN r.user_a = $1 THEN r.user_b ELSE r.user_a END AS friend_id
+          FROM relation r
+          JOIN users u
+            ON u.user_id = CASE
+              WHEN r.user_a = $1 THEN r.user_b
+              ELSE r.user_a
+            END
+          WHERE
+            (r.user_a = $1 OR r.user_b = $1)
+            AND r.is_friend = true
+            AND u.is_image_exist = true
+        ) sub
+        ORDER BY random()
+        LIMIT 1;
+      `,
+      [userId]
+    );
+
+    result.randomImageId = resRandomImageId.rows[0].friend_id;
+
+    return result;
+  } catch (e) {
+    await client.query('ROLLBACK');
+    throw e;
+  } finally {
+    client.release();
+  }
 };
