@@ -1,9 +1,10 @@
-import { Router } from 'express';import { postDiary } from '../controller/diary';
+import { Router } from 'express';import { deleteDiary, postDiary } from '../controller/diary';
 import { uploadDiary } from '../middlewares/uploadWebp';
 ;
 
 const router = Router();
 
-router.post('/:id/write', uploadDiary(), postDiary);
+router.post('/:id', uploadDiary(), postDiary);
+router.delete('/:id', deleteDiary);
 
 export default router;

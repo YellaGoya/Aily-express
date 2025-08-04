@@ -23,10 +23,19 @@ export const uploadProfile = () => {
       fileSize: 1 * 1024 * 1024
     },
     fileFilter: (_req, file, cb) => {
-      if(file.mimetype === 'image/webp')
-        cb(null, true);
-      else cb(new Error('WebP만 허용'));
+      if (file.mimetype === 'image/webp') {
+        // 정상 처리
+        return cb(null, true);
+      }
+
+      // 단순히 거부하고 싶다면 두 번째 인자 false
+      // cb(null, false);
+
+      // 업로드 자체를 중단시키고 에러 리턴하려면,
+      // 두 번째 인자를 명시적으로 false로 넘겨주세요
+      cb(new Error('WebP만 허용'));
     }
+
   }).single('image');
 };
 
@@ -42,25 +51,8 @@ export const uploadDiary = () => {
         });
         cb(null, dir);
       },
-      filename: (req, file, cb) => {
-        let actionMap: Record<string, number> = {
-        };
-
-        try {
-          actionMap = JSON.parse(req.body.imageAction as string);
-        } catch {
-          return cb(new Error('imageAction JSON 파싱 실패'), '');
-        }
-
-        const uuid = path.parse(file.originalname).name;
-        const idx = actionMap[uuid];
-
-        if (idx === undefined) {
-          return cb(new Error(`알 수 없는 UUID: ${uuid}`), '');
-        }
-
-        // 3) 최종 파일명: {index}.webp
-        cb(null, `${idx}.webp`);
+      filename: (_req, file, cb) => {
+        cb(null, file.originalname);
       }
     }),
     limits: {
@@ -71,5 +63,5 @@ export const uploadDiary = () => {
         cb(null, true);
       else cb(new Error('WebP만 허용'));
     }
-  }).array('image', 3);
+  }).array('images', 3);
 };
